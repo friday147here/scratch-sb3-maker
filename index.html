@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#4c97ff" />
+    <title>Scratch Project Maker</title>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <div class="brand-mark" aria-hidden="true">S</div>
+        <div>
+          <p class="eyebrow">A tiny tool for big ideas</p>
+          <h1>Scratch Project Maker</h1>
+          <p class="intro">Make a starter project, check it, then download it for Scratch.</p>
+        </div>
+      </header>
+
+      <section class="maker-card" aria-labelledby="form-heading">
+        <h2 id="form-heading">Make your project</h2>
+        <form id="project-form">
+          <label>
+            Project name
+            <input id="project-name" name="projectName" maxlength="60" value="My first project" required />
+          </label>
+          <label>
+            Sprite name
+            <input id="sprite-name" name="spriteName" maxlength="30" value="Sprite" required />
+          </label>
+          <label>
+            What should your sprite say?
+            <textarea id="message" name="message" maxlength="200" rows="3" required>Hello, Scratch!</textarea>
+          </label>
+          <button id="make-project" type="submit">Make and check project</button>
+        </form>
+
+        <section id="result" class="result" aria-live="polite" hidden>
+          <div id="result-status" class="status"></div>
+          <ul id="check-list"></ul>
+          <a id="download-link" class="download-button" hidden>Download checked project</a>
+        </section>
+      </section>
+
+      <p class="note">Your project is made in this browser. It contains a sprite that says your message when the green flag is clicked.</p>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
