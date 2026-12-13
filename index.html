@@ -3,47 +3,120 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#4c97ff" />
-    <title>Scratch Project Maker</title>
+    <meta name="theme-color" content="#f5f2ff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Scratch Studio — AI Project Maker</title>
   </head>
   <body>
-    <main class="page">
-      <header class="hero">
-        <div class="brand-mark" aria-hidden="true">S</div>
-        <div>
-          <p class="eyebrow">A tiny tool for big ideas</p>
-          <h1>Scratch Project Maker</h1>
-          <p class="intro">Make a starter project, check it, then download it for Scratch.</p>
-        </div>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="wordmark" href="/" aria-label="Scratch Studio home">
+          <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>scratch<span class="wordmark-light">studio</span></span>
+        </a>
+        <span class="topbar-note"><span class="sparkle">✦</span> AI project maker</span>
       </header>
 
-      <section class="maker-card" aria-labelledby="form-heading">
-        <h2 id="form-heading">Make your project</h2>
-        <form id="project-form">
-          <label>
-            Project name
-            <input id="project-name" name="projectName" maxlength="60" value="My first project" required />
-          </label>
-          <label>
-            Sprite name
-            <input id="sprite-name" name="spriteName" maxlength="30" value="Sprite" required />
-          </label>
-          <label>
-            What should your sprite say?
-            <textarea id="message" name="message" maxlength="200" rows="3" required>Hello, Scratch!</textarea>
-          </label>
-          <button id="make-project" type="submit">Make and check project</button>
-        </form>
-
-        <section id="result" class="result" aria-live="polite" hidden>
-          <div id="result-status" class="status"></div>
-          <ul id="check-list"></ul>
-          <a id="download-link" class="download-button" hidden>Download checked project</a>
+      <main>
+        <section class="intro">
+          <div class="intro-copy">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Your idea, made playable</p>
+            <h1>A whole Scratch<br /><span>world starts here.</span></h1>
+            <p class="intro-text">Describe a game or story. AI will dream up the characters, draw the scene, and build real Scratch scripts you can remix.</p>
+            <div class="feature-row">
+              <span><b>✳</b> Original characters</span>
+              <span><b>↗</b> Playable controls</span>
+              <span><b>✓</b> Checked before download</span>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="hero-spark spark-one">✦</div>
+            <div class="hero-spark spark-two">✧</div>
+            <div class="hero-planet"><span class="planet-face">•ᴗ•</span></div>
+            <div class="hero-star star-one">★</div>
+            <div class="hero-star star-two">✦</div>
+          </div>
         </section>
-      </section>
 
-      <p class="note">Your project is made in this browser. It contains a sprite that says your message when the green flag is clicked.</p>
-    </main>
+        <section class="workspace" aria-label="Project maker">
+          <div class="prompt-card">
+            <div class="card-heading">
+              <div class="heading-icon">✎</div>
+              <div>
+                <h2>What should we make?</h2>
+                <p>Big ideas welcome. The more detail, the better.</p>
+              </div>
+            </div>
+            <form id="project-form">
+              <label class="sr-only" for="prompt">Describe a game or story</label>
+              <textarea id="prompt" name="prompt" maxlength="1200" required placeholder="A tiny dragon collects glowing stars in a moonlit garden. Use the arrow keys to fly, and make the stars disappear when touched."></textarea>
+              <div class="prompt-footer">
+                <span class="character-count"><span id="character-count">0</span> / 1200</span>
+                <span class="idea-hint">Try a game, story, or interactive scene</span>
+              </div>
+
+              <div class="examples">
+                <span class="examples-label">Need a spark?</span>
+                <button type="button" class="prompt-chip" data-prompt="A cozy underwater treasure hunt. A curious diver swims with the arrow keys, finds three glowing pearls, and celebrates with a friendly octopus.">🐠 Underwater quest</button>
+                <button type="button" class="prompt-chip" data-prompt="A cheerful robot bakery. Click the robot to bake a cake, and press space to make it dance. Set it in a colorful candy shop.">🍰 Robot bakery</button>
+                <button type="button" class="prompt-chip" data-prompt="A space cat dodges asteroids and collects moon gems. Use left and right arrow keys to steer, with a starry galaxy backdrop and a friendly alien helper.">🚀 Space adventure</button>
+              </div>
+
+              <button id="make-project" class="generate-button" type="submit">
+                <span class="button-spark">✦</span>
+                <span>Make my project</span>
+                <span class="button-arrow">→</span>
+              </button>
+            </form>
+            <p class="privacy-note"><span>🔒</span> Your AI key stays on your server. Prompts are sent to Gemini to build your project.</p>
+          </div>
+
+          <aside class="preview-card" aria-label="Project preview">
+            <div class="preview-topline">
+              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span>STAGE PREVIEW</span>
+              <span class="live-pill"><i></i> PREVIEW</span>
+            </div>
+            <div id="empty-preview" class="empty-preview">
+              <div class="empty-art" aria-hidden="true">
+                <div class="empty-sun"></div><div class="empty-hill hill-back"></div><div class="empty-hill hill-front"></div>
+                <div class="empty-character"><span></span><i></i><i></i></div>
+                <div class="empty-star">✦</div><div class="empty-star star-b">✧</div>
+              </div>
+              <p>Your world is waiting</p>
+              <span>Describe your idea and we’ll bring it to life.</span>
+            </div>
+            <div id="project-preview" class="project-preview" hidden>
+              <div class="stage-frame">
+                <img id="backdrop-preview" alt="Generated project backdrop" />
+                <div id="sprite-layer" class="sprite-layer"></div>
+                <div class="stage-corner">STAGE 480 × 360</div>
+              </div>
+              <div class="project-caption">
+                <div class="project-title-line">
+                  <h3 id="preview-title"></h3>
+                  <span id="preview-genre" class="genre-pill"></span>
+                </div>
+                <p id="preview-description"></p>
+                <div id="sprite-chips" class="sprite-chips"></div>
+              </div>
+            </div>
+            <div id="result" class="result" aria-live="polite" hidden>
+              <div id="result-status" class="status"></div>
+              <ul id="check-list"></ul>
+              <a id="download-link" class="download-button" hidden><span>↓</span> Download Scratch project</a>
+            </div>
+          </aside>
+        </section>
+
+        <footer class="footer">
+          <span>Made for curious creators <b>✳</b></span>
+          <span>Creates a Scratch 3 project <code>.sb3</code></span>
+        </footer>
+      </main>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

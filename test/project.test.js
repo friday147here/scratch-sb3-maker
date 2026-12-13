@@ -1,60 +1,82 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import JSZip from "jszip";
-import { createCheckedProject, validateProject } from "../src/project.js";
+import { createCheckedProject, normalizeBlueprint, validateProject } from "../src/project.js";
+import { gameBlueprint } from "../game-blueprint-fixture.js";
 
-test("creates a checked Scratch archive with valid assets and a connected say script", async () => {
-  const result = await createCheckedProject({
-    projectName: "Hello World!",
-    spriteName: "Sunny",
-    message: "Ready to play?"
-  });
+test("builds a checked multi-sprite Scratch game with art and playable scripts", async () => {
+  const result = await createCheckedProject(gameBlueprint);
   const zip = await JSZip.loadAsync(result.bytes);
   const project = JSON.parse(await zip.file("project.json").async("string"));
-  const sprite = project.targets[1];
-  const [flagId, flag] = Object.entries(sprite.blocks)[0];
-  const [sayId, say] = Object.entries(sprite.blocks)[1];
+  const nova = project.targets[1];
+  const greenFlag = Object.values(nova.blocks).find((block) => block.opcode === "event_whenflagclicked");
+  const movement = Object.values(nova.blocks).find((block) => block.opcode === "motion_changexby");
 
-  assert.equal(result.filename, "Hello-World.sb3");
+  assert.equal(result.filename, "Star-Garden.sb3");
   assert.deepEqual(validateProject(project, zip), []);
-  assert.equal(sprite.name, "Sunny");
-  assert.equal(flag.opcode, "event_whenflagclicked");
-  assert.equal(flag.next, sayId);
-  assert.equal(say.parent, flagId);
-  assert.deepEqual(say.inputs.MESSAGE, [1, [10, "Ready to play?"]]);
-  assert.equal(project.targets[0].isStage, true);
+  assert.equal(project.targets.length, 4);
+  assert.ok(project.targets[0].costumes[0].assetId);
+  assert.equal(greenFlag.next && nova.blocks[greenFlag.next].opcode, "looks_say");
+  assert.equal(movement.opcode, "motion_changexby");
+  assert.equal(Object.values(nova.blocks).some((block) => block.opcode === "control_forever"), true);
+  const star = project.targets[3];
+  assert.ok(Object.values(star.blocks).some((block) => block.opcode === "sensing_touchingobjectmenu" &&
+    block.fields.TOUCHINGOBJECTMENU[0] === "Nova"));
+  assert.deepEqual(project.targets[0].variables.score, ["Score", 0]);
+  assert.equal(project.monitors[0].visible, true);
+  assert.match(result.preview.sprites[0].svg, /<svg/);
+  assert.equal(result.preview.sprites.length, 3);
   assert.equal(result.checks.length, 3);
 });
 
-test("rejects incomplete project details before creating an archive", async () => {
-  await assert.rejects(
-    createCheckedProject({ projectName: " ", spriteName: "Sprite", message: "Hi" }),
-    /fill in all fields/
-  );
+test("keeps coordinates safe and rejects unsupported script actions", () => {
+  const normalized = normalizeBlueprint({
+    ...gameBlueprint,
+    sprites: [{ ...gameBlueprint.sprites[0], x: 800, y: -900 }]
+  });
+  assert.equal(normalized.sprites[0].x, 220);
+  assert.equal(normalized.sprites[0].y, -160);
+  assert.throws(() => normalizeBlueprint({
+    ...gameBlueprint,
+    sprites: [{ ...gameBlueprint.sprites[0], scripts: [{ trigger: "greenFlag", steps: [{ type: "deleteAllFiles" }] }] }]
+  }), /Unsupported Scratch action/);
 });
 
-test("validator catches a missing costume asset", async () => {
-  const result = await createCheckedProject({
-    projectName: "Test",
-    spriteName: "Sprite",
-    message: "Hi"
-  });
+test("validator catches a missing costume asset and a disconnected script", async () => {
+  const result = await createCheckedProject(gameBlueprint);
   const zip = await JSZip.loadAsync(result.bytes);
   const project = JSON.parse(await zip.file("project.json").async("string"));
-  zip.remove(project.targets[1].costumes[0].md5ext);
+  const sprite = project.targets[1];
+  const flag = Object.values(sprite.blocks).find((block) => block.opcode === "event_whenflagclicked");
+  const firstAction = sprite.blocks[flag.next];
+  flag.next = null;
+  firstAction.parent = null;
+  zip.remove(sprite.costumes[0].md5ext);
 
-  assert.match(validateProject(project, zip).join(" "), /asset .* is missing/);
+  const errors = validateProject(project, zip).join(" ");
+  assert.match(errors, /asset .* is missing/);
+  assert.match(errors, /disconnected from a script/);
 });
 
-test("validator rejects a sprite script that no longer runs from the green flag", async () => {
-  const result = await createCheckedProject({
-    projectName: "Test",
-    spriteName: "Sprite",
-    message: "Hi"
-  });
-  const zip = await JSZip.loadAsync(result.bytes);
-  const project = JSON.parse(await zip.file("project.json").async("string"));
-  project.targets[1].blocks["green-flag"].next = null;
+test("rejects a project with an empty loop body", () => {
+  assert.throws(() => normalizeBlueprint({
+    ...gameBlueprint,
+    sprites: [{
+      ...gameBlueprint.sprites[0],
+      scripts: [{ trigger: "greenFlag", steps: [{ type: "forever", steps: [] }] }]
+    }]
+  }), /at least one action/);
+});
 
-  assert.match(validateProject(project, zip).join(" "), /working green-flag say script/);
+test("rejects collision actions that target a sprite outside the project", () => {
+  assert.throws(() => normalizeBlueprint({
+    ...gameBlueprint,
+    sprites: [{
+      ...gameBlueprint.sprites[0],
+      scripts: [{
+        trigger: "greenFlag",
+        steps: [{ type: "ifTouching", target: "Missing sprite", steps: [{ type: "hide" }] }]
+      }]
+    }]
+  }), /must be another sprite in the project/);
 });
